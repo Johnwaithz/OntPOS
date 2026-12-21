@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Log in — Rosette Baking Accessories{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="brand"><span class="brand-name">Rosette</span><span class="brand-category">Baking Accessories</span></div>
+    <span class="brand-tagline">Point of Sale</span>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary" type="submit">Log In</button>
+    </form>
+    <a class="auth-link" href="{% url 'accounts:pin_login' %}">Use PIN instead</a>
+  </div>
+</div>
+{% endblock %}

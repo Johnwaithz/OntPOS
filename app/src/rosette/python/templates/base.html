@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>{% block title %}Rosette Baking Accessories{% endblock %}</title>
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#C2185B">
+<meta name="description" content="Rosette Baking Accessories — point of sale, in-store and online. Runs online and offline.">
+<link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+<link rel="stylesheet" href="/static/css/pos.css">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% block content %}{% endblock %}
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // Clean up any stale registration from before the service worker moved
+    // to the site root (it used to live at /static/service-worker.js, whose
+    // maximum allowed scope is /static/ — see service-worker.js's comments).
+    // An old registration at that narrower scope can keep running
+    // indefinitely alongside a new one and serve its own stale cached
+    // copies of JS/CSS, so it's not enough to just register the new one —
+    // anything that isn't already scoped to "/" needs to go.
+    navigator.serviceWorker.getRegistrations().then((regs) => {
+      regs.forEach((reg) => {
+        if (reg.scope !== window.location.origin + '/') reg.unregister();
+      });
+    });
+    navigator.serviceWorker.register('/service-worker.js', { scope: '/' }).catch(console.error);
+  });
+}
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

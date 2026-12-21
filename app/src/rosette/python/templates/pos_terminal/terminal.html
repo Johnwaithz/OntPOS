@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Rosette Baking Accessories — Terminal{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="brand"><span class="brand-name">Rosette</span><span class="brand-category">Baking Accessories</span></div>
+    <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="topbar-meta">
+    {% if not request.user.is_cashier_role %}
+    <div class="today-widget" id="todayWidget" title="Updates instantly, even offline">
+      <span class="live-dot"></span>
+      <span id="todayCount">0</span> sales · <span id="todayTotal">0.00</span>
+      <span class="today-widget-divider">|</span>
+      <span class="today-widget-profit">Profit <span id="todayProfit">0.00</span></span>
+    </div>
+    {% endif %}
+    <span class="branch-pill">{{ branch.name|default:"Main Branch" }}</span>
+    <span class="topbar-user">{{ request.user.get_full_name|default:request.user.username }}</span>
+    <form method="post" action="{% url 'accounts:logout' %}" class="logout-form">
+      {% csrf_token %}
+      <button type="submit" class="link-btn">Log out</button>
+    </form>
+  </div>
+</div>
+<nav class="nav-menu" id="navMenu">
+  <a href="{% url 'pos_terminal:terminal' %}" class="active">🛒 Terminal</a>
+  {% if can_access_backoffice %}
+  <a href="{% url 'reports:dashboard' %}">📊 Analytics Dashboard</a>
+  <a href="/admin/inventory/product/">📦 Products & Stock</a>
+  <a href="/admin/purchases/purchase/">🚚 Purchases</a>
+  <a href="/admin/purchases/expense/">💸 Expenses</a>
+  <a href="/admin/customers/customer/">👥 Customers & Ledger</a>
+  <a href="/admin/invoicing/quotation/">📄 Quotations</a>
+  <a href="/admin/invoicing/invoice/">🧾 Invoices</a>
+  <a href="/admin/sales/sale/">🧮 Sales History</a>
+  <a href="{% url 'accounts:user_list' %}">🧑‍💼 Staff Users</a>
+  <a href="/admin/">⚙️ Admin</a>
+  {% else %}
+  <a href="{% url 'sales:my_sales' %}">🧮 My Sales</a>
+  {% endif %}
+</nav>
+<div class="offline-banner" id="offlineBanner">⚠ Offline mode — sales are being queued and will sync automatically</div>
+<div class="error-banner" id="errorBanner"></div>
+
+<div class="pos-layout">
+  <div class="catalogue-panel">
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search or scan barcode..." autofocus>
+    </div>
+    <div class="category-scroller" id="categoryScroller">
+      <div class="category-chip active" data-category="">All</div>
+      {% for c in categories %}
+      <div class="category-chip" data-category="{{ c.id }}">{{ c.name }}</div>
+      {% endfor %}
+    </div>
+    <div class="product-grid" id="productGrid"></div>
+  </div>
+
+  <div class="cart-panel">
+    <div class="cart-header">🛒 Current Sale <span id="cartCount" style="float:right;"></span></div>
+    <div class="cart-items" id="cartItems"></div>
+    <div class="cart-totals">
+      <div class="row"><span>Subtotal</span><span id="totalSubtotal">0.00</span></div>
+      <div class="row"><span>Tax</span><span id="totalTax">0.00</span></div>
+      <div class="row"><span>Discount</span><span id="totalDiscount">0.00</span></div>
+      <div class="row grand"><span>Total</span><span id="totalGrand">0.00</span></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-outline" id="clearCartBtn">Clear</button>
+      <button class="btn btn-primary" id="checkoutBtn">Checkout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment modal -->
+<div class="modal-backdrop" id="paymentModal">
+  <div class="modal">
+    <h3>Payment</h3>
+    <label>Customer (optional)</label>
+    <select id="customerSelect">
+      <option value="">Walk-in customer</option>
+      <option value="__new__">+ Add new customer...</option>
+      {% for c in customers %}
+      <option value="{{ c.id }}">{{ c.name }} — {{ c.phone }}</option>
+      {% endfor %}
+    </select>
+    <div id="newCustomerRow" style="display:none;">
+      <input id="newCustomerName" type="text" placeholder="Customer name">
+      <input id="newCustomerPhone" type="text" placeholder="Phone e.g. 2547XXXXXXXX">
+      <div style="font-size:12px;color:var(--ink-soft);margin-top:4px;">Needs an internet connection — falls back to walk-in if offline.</div>
+    </div>
+    <label>Payment Method</label>
+    <select id="paymentMethod">
+      <option value="cash">Cash</option>
+      <option value="mpesa">M-Pesa</option>
+      <option value="card">Card</option>
+      <option value="credit">On Credit (Debtor)</option>
+    </select>
+    <div id="mpesaPhoneRow" style="display:none;">
+      <label>M-Pesa Phone (2547XXXXXXXX)</label>
+      <input id="mpesaPhone" type="text" placeholder="2547XXXXXXXX">
+      <button type="button" class="btn btn-outline" id="sendStkPushBtn" style="margin-top:8px;">📲 Send STK Push</button>
+      <div id="mpesaStatus" class="mpesa-status"></div>
+
+      <div class="mpesa-manual-toggle" id="mpesaManualToggle">Customer already paid to the till? <a href="#" id="showManualCodeLink">Enter confirmation code</a></div>
+      <div id="mpesaManualRow" style="display:none;">
+        <label>M-Pesa Confirmation Code</label>
+        <input id="mpesaManualCode" type="text" placeholder="e.g. QGR7XXXX1" style="text-transform:uppercase;">
+        <div style="font-size:12px;color:var(--ink-soft);margin:4px 0 8px;">From the SMS the customer received after paying the till directly.</div>
+        <button type="button" class="btn btn-success" id="useManualCodeBtn">✅ Use This Code</button>
+      </div>
+    </div>
+    <div id="creditDueRow" style="display:none;">
+      <label>Payment Due Date</label>
+      <input id="creditDueDate" type="date">
+    </div>
+    <label>Amount Received</label>
+    <input id="amountReceived" type="number" step="0.01">
+    <div class="btn-row" style="padding:16px 0 0;">
+      <button class="btn btn-outline" id="cancelPaymentBtn">Cancel</button>
+      <button class="btn btn-success" id="confirmPaymentBtn">Confirm & Print</button>
+    </div>
+  </div>
+</div>
+
+<div class="receipt" id="receiptTemplate"></div>
+
+<script id="products-data" type="application/json">{{ products_json|safe }}</script>
+<script id="customers-data" type="application/json">{{ customers_json|safe }}</script>
+<script>
+  window.CURRENT_BRANCH = "{{ branch.name|default:'Rosette Baking Accessories' }}";
+  window.CURRENT_BRANCH_ID = {{ branch.id|default:"null" }};
+  window.CURRENT_BRANCH_ADDRESS = "{{ branch.address|default:'Katani Road, Syokimau'|escapejs }}";
+  window.CURRENT_BRANCH_PHONE = "{{ branch.phone|default:'0115312702'|escapejs }}";
+  window.CURRENT_CASHIER = "{{ request.user.get_full_name|default:request.user.username|escapejs }}";
+  window.IS_CASHIER = {{ request.user.is_cashier_role|yesno:"true,false" }};
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="/static/js/pos-offline.js"></script>
+<script src="/static/js/pos-app.js"></script>
+{% endblock %}

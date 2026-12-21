@@ -1,0 +1,15 @@
+{
+  "name": "Rosette Baking Accessories",
+  "short_name": "Rosette",
+  "description": "Rosette Baking Accessories — Point of Sale. Runs online and offline.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#C2185B",
+  "theme_color": "#C2185B",
+  "icons": [
+    { "src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
