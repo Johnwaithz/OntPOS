@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Build the Android APK(s).  Requires JDK 17 and the Android SDK (ANDROID_HOME).
+# Build the Android APK(s).
+# Requires: JDK 17, the Android SDK (ANDROID_HOME) and Python 3.12 (python3.12 on PATH;
+# the build downloads the embedded Python runtime + packages, so internet access is needed).
 #   ./build.sh                 -> all three variants
 #   ./build.sh ontpos          -> just one (ontpos | rosette | charlene)
-#   ./build.sh ontpos https://shop.example.com   -> bake in the server address
+# If your Python 3.12 has a different command:  BUILD_PYTHON="py -3.12" ./build.sh ontpos
 set -euo pipefail
 cd "$(dirname "$0")"
 variant="${1:-all}"
-url="${2:-}"
 extra=()
-if [ -n "$url" ] && [ "$variant" != "all" ]; then extra+=("-P${variant}ServerUrl=${url}"); fi
+if [ -n "${BUILD_PYTHON:-}" ]; then extra+=("-PBUILD_PYTHON=${BUILD_PYTHON}"); fi
 if [ "$variant" = "all" ]; then
   ./gradlew assembleRelease "${extra[@]}"
 else
