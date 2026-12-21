@@ -1,0 +1,75 @@
+plugins {
+    id 'com.android.application'
+}
+
+def serverUrlFor = { String key ->
+    def envName = key.replaceAll('([A-Z])', '_$1').toUpperCase()   // ontposServerUrl -> ONTPOS_SERVER_URL
+    def v = project.findProperty(key) ?: System.getenv(envName) ?: ''
+    return '"' + v.toString().trim().replace('"', '') + '"'
+}
+
+android {
+    namespace 'com.ontpos.pos'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            def ks = project.findProperty('ONTPOS_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword project.findProperty('ONTPOS_KEYSTORE_PASSWORD')
+                keyAlias project.findProperty('ONTPOS_KEY_ALIAS')
+                keyPassword project.findProperty('ONTPOS_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig project.findProperty('ONTPOS_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    flavorDimensions 'brand'
+    productFlavors {
+        ontpos {
+            dimension 'brand'
+            applicationId 'com.ontpos.pos'
+            resValue 'string', 'application_id', 'com.ontpos.pos'
+            resValue 'string', 'app_name', 'ONTPoS'
+            resValue 'color', 'brand_primary', '#241653'
+            resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('ontposServerUrl')
+        }
+        rosette {
+            dimension 'brand'
+            applicationId 'com.ontpos.pos.rosette'
+            resValue 'string', 'application_id', 'com.ontpos.pos.rosette'
+            resValue 'string', 'app_name', 'Rosette POS'
+            resValue 'color', 'brand_primary', '#C2185B'
+            resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('rosetteServerUrl')
+        }
+        charlene {
+            dimension 'brand'
+            applicationId 'com.ontpos.pos.charlene'
+            resValue 'string', 'application_id', 'com.ontpos.pos.charlene'
+            resValue 'string', 'app_name', 'Charlene POS'
+            resValue 'color', 'brand_primary', '#006064'
+            resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('charleneServerUrl')
+        }
+    }
+}
