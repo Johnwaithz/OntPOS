@@ -9,12 +9,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
+      # Chaquopy (embedded Python) needs Python 3.12 on the build machine.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
 
       - uses: android-actions/setup-android@v3
 
@@ -33,7 +38,7 @@ jobs:
           fi
 
       # Optional: set repository *variables* ONTPOS_SERVER_URL, ROSETTE_SERVER_URL,
-      # CHARLENE_SERVER_URL to pre-configure the server address inside each APK.
+      # CHARLENE_SERVER_URL to pre-fill the address used in "Connect to another server" mode.
       - name: Build APKs (all three variants)
         env:
           ONTPOS_SERVER_URL: ${{ vars.ONTPOS_SERVER_URL }}
@@ -43,10 +48,13 @@ jobs:
           ONTPOS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ONTPOS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          ./gradlew assembleRelease $SIGN_ARGS \
-            -PONTPOS_KEYSTORE_PASSWORD="$ONTPOS_KEYSTORE_PASSWORD" \
-            -PONTPOS_KEY_ALIAS="$ONTPOS_KEY_ALIAS" \
-            -PONTPOS_KEY_PASSWORD="$ONTPOS_KEY_PASSWORD"
+          chmod +x gradlew   # the executable bit is lost when files are uploaded through the web page
+          ARGS=()
+          if [ -n "${SIGN_ARGS:-}" ]; then
+            ARGS+=("$SIGN_ARGS" "-PONTPOS_KEYSTORE_PASSWORD=$ONTPOS_KEYSTORE_PASSWORD" \
+                   "-PONTPOS_KEY_ALIAS=$ONTPOS_KEY_ALIAS" "-PONTPOS_KEY_PASSWORD=$ONTPOS_KEY_PASSWORD")
+          fi
+          ./gradlew assembleRelease --stacktrace "${ARGS[@]}"
 
       - uses: actions/upload-artifact@v4
         with:
