@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}PIN Login — Charlene Supermarket{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="brand"><span class="brand-name">Charlene</span><span class="brand-category">Supermarket</span></div>
+    <span class="brand-tagline">Enter your PIN</span>
+    <form method="post">
+      {% csrf_token %}
+      <input class="pin-input" type="password" name="pin" maxlength="6" inputmode="numeric" autofocus>
+      <button class="btn btn-primary" type="submit" style="margin-top:20px;">Go</button>
+    </form>
+    <a class="auth-link" href="{% url 'accounts:login' %}">Use username & password instead</a>
+  </div>
+</div>
+{% endblock %}

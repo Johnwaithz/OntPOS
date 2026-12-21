@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Users — Charlene Supermarket{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="brand"><span class="brand-name">Charlene</span><span class="brand-category">Supermarket</span></div>
+  <div class="topbar-meta"><a href="{% url 'pos_terminal:terminal' %}">Back to terminal</a></div>
+</div>
+<div style="padding:32px;max-width:800px;margin:0 auto;">
+  <h2 style="font-family:var(--font-display);color:var(--indigo);">Staff Users</h2>
+  <div style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;">
+      <tr style="background:var(--indigo);color:#fff;">
+        <th style="padding:14px;text-align:left;">Username</th>
+        <th style="padding:14px;text-align:left;">Role</th>
+        <th style="padding:14px;text-align:left;">Branch</th>
+      </tr>
+      {% for u in users %}
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:14px;">{{ u.username }}</td>
+        <td style="padding:14px;">{{ u.get_role_display }}</td>
+        <td style="padding:14px;">{{ u.branch }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}
