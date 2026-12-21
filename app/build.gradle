@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'com.chaquo.python'
 }
 
 def serverUrlFor = { String key ->
@@ -17,6 +18,11 @@ android {
         targetSdk 34
         versionCode 2
         versionName '2.0.0'
+
+        // Python 3.12 (required by Django 6) is only available for 64-bit ABIs.
+        ndk {
+            abiFilters 'arm64-v8a', 'x86_64'
+        }
     }
 
     buildFeatures {
@@ -51,6 +57,8 @@ android {
             resValue 'string', 'app_name', 'ONTPoS'
             resValue 'color', 'brand_primary', '#241653'
             resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'BRAND_PRIMARY', '"#241653"'
+            buildConfigField 'String', 'BRAND_ACCENT', '"#FFB627"'
             buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('ontposServerUrl')
         }
         rosette {
@@ -60,6 +68,8 @@ android {
             resValue 'string', 'app_name', 'Rosette POS'
             resValue 'color', 'brand_primary', '#C2185B'
             resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'BRAND_PRIMARY', '"#C2185B"'
+            buildConfigField 'String', 'BRAND_ACCENT', '"#FFB627"'
             buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('rosetteServerUrl')
         }
         charlene {
@@ -69,7 +79,33 @@ android {
             resValue 'string', 'app_name', 'Charlene POS'
             resValue 'color', 'brand_primary', '#006064'
             resValue 'color', 'brand_accent', '#FFB627'
+            buildConfigField 'String', 'BRAND_PRIMARY', '"#006064"'
+            buildConfigField 'String', 'BRAND_ACCENT', '"#FFB627"'
             buildConfigField 'String', 'DEFAULT_SERVER_URL', serverUrlFor('charleneServerUrl')
         }
+    }
+}
+
+// Embedded Python (Chaquopy). Each flavor's Django project lives in
+// app/src/<flavor>/python; the shared server code in app/src/main/python.
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        // Python 3.12 must be installed on the machine that builds the app.
+        // Override with -PBUILD_PYTHON="py -3.12" (Windows) if needed.
+        def bp = (project.findProperty('BUILD_PYTHON') ?: 'python3.12').toString().split(' ')
+        buildPython(*bp)
+
+        pip {
+            install "-r", "requirements-android.txt"
+        }
+
+        // Packages whose data files (templates, static, ...) must exist on disk.
+        extractPackages(
+            "accounts", "inventory", "customers", "purchases", "sales", "invoicing",
+            "notifications", "integrations", "reports", "pos_terminal", "pos_config",
+            "jazzmin", "rest_framework",
+            "django.contrib.admin", "django.contrib.auth", "django.forms", "django.views"
+        )
     }
 }
