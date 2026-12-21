@@ -21,7 +21,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - uses: android-actions/setup-android@v3
+      # GitHub's ubuntu runners already include the Android SDK, so no setup action is needed
+      # (android-actions/setup-android currently fails with "Failed to find package 'tools'").
+      - name: Accept Android SDK licences
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
