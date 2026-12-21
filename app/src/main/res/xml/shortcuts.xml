@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="change_server"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_server"
+        android:shortcutShortLabel="@string/shortcut_change_server_short"
+        android:shortcutLongLabel="@string/shortcut_change_server_long">
+        <intent
+            android:action="com.ontpos.pos.SETTINGS"
+            android:targetPackage="@string/application_id"
+            android:targetClass="com.ontpos.pos.MainActivity" />
+    </shortcut>
+</shortcuts>

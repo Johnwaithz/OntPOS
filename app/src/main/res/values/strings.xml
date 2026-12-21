@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_change_server_short">Server settings</string>
+    <string name="shortcut_change_server_long">Server settings and backup</string>
+</resources>

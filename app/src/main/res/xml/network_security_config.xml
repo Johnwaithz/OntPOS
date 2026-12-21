@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ONTPoS is usually deployed on a shop LAN, sometimes over plain HTTP
+  (http://192.168.x.x) and sometimes over HTTPS with a mkcert/self-made CA.
+  - cleartextTrafficPermitted: lets the app talk to a LAN server over HTTP.
+    Prefer HTTPS: the offline service worker only works on secure origins.
+  - trust-anchors "user": lets certificates signed by a CA that you installed
+    on the device (e.g. the mkcert root CA) be trusted by this app.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
