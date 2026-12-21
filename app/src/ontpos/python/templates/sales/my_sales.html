@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}My Sales — ONTPoS{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="brand"><span class="brand-ont">ONT</span><span class="brand-pos">PoS</span></div>
+  </div>
+  <div class="topbar-meta">
+    <a href="{% url 'pos_terminal:terminal' %}" class="link-btn">Back to terminal</a>
+  </div>
+</div>
+<div style="padding:32px;max-width:900px;margin:0 auto;">
+  <h2 style="font-family:var(--font-display);color:var(--indigo);">My Sales</h2>
+
+  <div style="display:flex;gap:16px;margin-bottom:24px;">
+    <div style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;flex:1;">
+      <div style="color:var(--ink-soft);font-size:13px;">Today's Sales</div>
+      <div style="font-family:var(--font-display);font-size:28px;font-weight:800;color:var(--indigo);">{{ today_count }}</div>
+    </div>
+    <div style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;flex:1;">
+      <div style="color:var(--ink-soft);font-size:13px;">Today's Revenue</div>
+      <div style="font-family:var(--font-mono);font-size:28px;font-weight:800;color:var(--emerald);">{{ today_total|floatformat:2 }}</div>
+    </div>
+  </div>
+
+  <div style="background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;">
+      <tr style="background:var(--indigo);color:#fff;">
+        <th style="padding:12px;text-align:left;">Invoice</th>
+        <th style="padding:12px;text-align:left;">Customer</th>
+        <th style="padding:12px;text-align:left;">Payment</th>
+        <th style="padding:12px;text-align:right;">Total</th>
+        <th style="padding:12px;text-align:left;">Time</th>
+        <th style="padding:12px;text-align:center;">Reprint</th>
+      </tr>
+      {% for sale in sales %}
+      <tr style="border-bottom:1px solid var(--border);">
+        <td style="padding:12px;font-family:var(--font-mono);font-size:13px;">{{ sale.invoice_number }}</td>
+        <td style="padding:12px;">{{ sale.customer.name|default:"Walk-in" }}</td>
+        <td style="padding:12px;">{% for p in sale.payments.all %}{{ p.get_method_display }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+        <td style="padding:12px;text-align:right;font-family:var(--font-mono);">{{ sale.grand_total|floatformat:2 }}</td>
+        <td style="padding:12px;color:var(--ink-soft);font-size:13px;">{{ sale.created_at|date:"d M, H:i" }}</td>
+        <td style="padding:12px;text-align:center;">
+          <a href="{% url 'sales:receipt_pdf' sale.id %}" target="_blank"
+             style="background:var(--marigold);color:var(--indigo);padding:6px 12px;border-radius:8px;font-weight:700;font-size:12px;text-decoration:none;">🖨 Receipt</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" style="padding:24px;text-align:center;color:var(--ink-soft);">No sales yet — get selling!</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

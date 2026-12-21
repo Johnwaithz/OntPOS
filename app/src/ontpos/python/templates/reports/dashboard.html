@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Analytics — ONTPoS{% endblock %}
+{% block extra_head %}
+<script src="/static/js/vendor/chart.umd.js"></script>
+<style>
+  .dash-wrap { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .kpi-card .label { font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; }
+  .kpi-card .value { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--indigo); }
+  .kpi-card .value.money { font-family: var(--font-mono); }
+  .kpi-card .growth { font-size: 13px; font-weight: 700; margin-top: 4px; }
+  .growth.up { color: var(--emerald); }
+  .growth.down { color: var(--coral); }
+  .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .chart-card h3 { margin-top: 0; font-family: var(--font-display); color: var(--indigo); font-size: 16px; }
+  .period-select { padding: 8px 14px; border-radius: 20px; border: 2px solid var(--border); font-family: var(--font-body); font-weight: 600; }
+  .low-stock-list { list-style: none; padding: 0; margin: 0; }
+  .low-stock-list li { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 14px; }
+  .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); margin-right: 6px; animation: pulse-dot 1.5s infinite; }
+  @keyframes pulse-dot { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  .export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 8px; }
+  .export-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--cloud); border-radius: 10px; padding: 10px 14px;
+  }
+  .export-row span { font-weight: 700; font-size: 14px; color: var(--indigo); }
+  .btn-export {
+    border: none; border-radius: 8px; padding: 6px 12px; font-weight: 700; font-size: 12px;
+    cursor: pointer; font-family: var(--font-body);
+  }
+  .btn-export.pdf { background: var(--coral); color: #fff; }
+  .btn-export.xlsx { background: var(--emerald); color: #fff; }
+  .btn-export:hover { opacity: 0.88; }
+  .export-card { margin-bottom: 16px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="brand"><span class="brand-ont">ONT</span><span class="brand-pos">PoS</span></div>
+  </div>
+  <div class="topbar-meta">
+    <span class="live-dot"></span><span id="lastUpdated">Live</span>
+    <a href="{% url 'pos_terminal:terminal' %}" class="link-btn">Back to terminal</a>
+  </div>
+</div>
+<div class="dash-wrap">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+    <h2 style="font-family:var(--font-display);color:var(--indigo);margin:0;">Analytics Dashboard</h2>
+    <select class="period-select" id="periodSelect">
+      <option value="7">Last 7 days</option>
+      <option value="30" selected>Last 30 days</option>
+      <option value="90">Last 90 days</option>
+    </select>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="chart-card export-card">
+    <h3>📤 Export Reports</h3>
+    <p style="color:var(--ink-soft);font-size:13px;margin-top:-8px;">
+      Managers and Admins only. Sales, revenue and purchases use the period selected above.
+    </p>
+    <div class="export-grid">
+      <div class="export-row"><span>Sales</span>
+        <button class="btn-export pdf" data-report="sales" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="sales" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Revenue</span>
+        <button class="btn-export pdf" data-report="revenue" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="revenue" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Purchases</span>
+        <button class="btn-export pdf" data-report="purchases" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="purchases" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Stock</span>
+        <button class="btn-export pdf" data-report="stock" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="stock" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Suppliers</span>
+        <button class="btn-export pdf" data-report="suppliers" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="suppliers" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Customers</span>
+        <button class="btn-export pdf" data-report="customers" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="customers" data-fmt="xlsx">Excel</button></div>
+      <div class="export-row"><span>Products</span>
+        <button class="btn-export pdf" data-report="products" data-fmt="pdf">PDF</button>
+        <button class="btn-export xlsx" data-report="products" data-fmt="xlsx">Excel</button></div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Revenue Trend</h3>
+      <canvas id="revenueChart" height="90"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Payment Methods</h3>
+      <canvas id="paymentChart" height="90"></canvas>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <h3>Top Products by Revenue</h3>
+      <canvas id="topProductsChart" height="100"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>⚠ Low Stock</h3>
+      <ul class="low-stock-list" id="lowStockList"></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+// Wired up first and independently of everything else on this page: even
+// if Chart.js fails to load or the charts below throw, report exports
+// must keep working — they're the one thing that shouldn't have any
+// dependency on chart rendering succeeding.
+document.querySelectorAll('.btn-export').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const report = btn.dataset.report;
+    const fmt = btn.dataset.fmt;
+    const days = document.getElementById('periodSelect')?.value || 30;
+    window.location.href = `/reports/export/${report}/${fmt}/?days=${days}`;
+  });
+});
+
+const CHART_COLORS = { indigo: '#241653', marigold: '#FFB627', emerald: '#06B88E', coral: '#E63946', lavender: '#EDE9FA' };
+let revenueChart, paymentChart, topProductsChart;
+
+function fmt(n) { return Number(n).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+
+function renderKPIs(d) {
+  const revGrowthClass = d.revenue_growth_pct >= 0 ? 'up' : 'down';
+  const salesGrowthClass = d.sales_growth_pct >= 0 ? 'up' : 'down';
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card"><div class="label">Revenue</div><div class="value money">${fmt(d.total_revenue)}</div>
+      <div class="growth ${revGrowthClass}">${d.revenue_growth_pct >= 0 ? '▲' : '▼'} ${Math.abs(d.revenue_growth_pct)}% vs prior period</div></div>
+    <div class="kpi-card"><div class="label">Gross Profit</div><div class="value money">${fmt(d.gross_profit)}</div></div>
+    <div class="kpi-card"><div class="label">Net Profit (after expenses)</div><div class="value money">${fmt(d.net_profit)}</div></div>
+    <div class="kpi-card"><div class="label">Sales Count</div><div class="value">${d.sale_count}</div>
+      <div class="growth ${salesGrowthClass}">${d.sales_growth_pct >= 0 ? '▲' : '▼'} ${Math.abs(d.sales_growth_pct)}% vs prior period</div></div>
+  `;
+}
+
+function renderCharts(d) {
+  if (typeof Chart === 'undefined') {
+    console.error('ONTPoS: Chart.js did not load — /static/js/vendor/chart.umd.js is missing or blocked. KPIs and exports still work; charts are skipped.');
+    document.querySelectorAll('#revenueChart, #paymentChart, #topProductsChart').forEach((c) => {
+      c.replaceWith(Object.assign(document.createElement('p'), {
+        textContent: 'Chart unavailable (chart.umd.js failed to load).',
+        style: 'color:var(--ink-soft);font-size:13px;',
+      }));
+    });
+    return;
+  }
+
+  const labels = d.revenue_trend.map(r => r.day);
+  const revenues = d.revenue_trend.map(r => r.revenue);
+
+  if (revenueChart) revenueChart.destroy();
+  revenueChart = new Chart(document.getElementById('revenueChart'), {
+    type: 'line',
+    data: { labels, datasets: [{ label: 'Revenue', data: revenues, borderColor: CHART_COLORS.indigo,
+      backgroundColor: 'rgba(36,22,83,0.08)', fill: true, tension: 0.3 }] },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+  });
+
+  if (paymentChart) paymentChart.destroy();
+  paymentChart = new Chart(document.getElementById('paymentChart'), {
+    type: 'doughnut',
+    data: {
+      labels: d.payment_split.map(p => p.payments__method || 'unknown'),
+      datasets: [{ data: d.payment_split.map(p => p.total),
+        backgroundColor: [CHART_COLORS.marigold, CHART_COLORS.emerald, CHART_COLORS.indigo, CHART_COLORS.coral, CHART_COLORS.lavender] }]
+    },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+
+  if (topProductsChart) topProductsChart.destroy();
+  topProductsChart = new Chart(document.getElementById('topProductsChart'), {
+    type: 'bar',
+    data: {
+      labels: d.top_products.map(p => p.product__name),
+      datasets: [{ label: 'Revenue', data: d.top_products.map(p => p.revenue), backgroundColor: CHART_COLORS.marigold }]
+    },
+    options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+  });
+}
+
+function renderLowStock(d) {
+  const lowStockList = document.getElementById('lowStockList');
+  lowStockList.innerHTML = d.low_stock.length
+    ? d.low_stock.map(s => `<li><span>${s.product__name}</span><span>${s.quantity} left (reorder @ ${s.reorder_level})</span></li>`).join('')
+    : '<li style="color:var(--ink-soft);">All stock levels healthy 🎉</li>';
+}
+
+async function loadDashboard() {
+  const days = document.getElementById('periodSelect').value;
+  try {
+    const resp = await fetch(`/reports/dashboard-data/?days=${days}`);
+    if (!resp.ok) return;
+    const data = await resp.json();
+    renderKPIs(data);
+    renderLowStock(data);
+    try {
+      renderCharts(data);
+    } catch (chartErr) {
+      // A chart-rendering failure should never take down KPIs, low-stock,
+      // or the export buttons above — log it and move on.
+      console.error('ONTPoS: chart rendering failed', chartErr);
+    }
+    document.getElementById('lastUpdated').textContent = 'Live — updated ' + new Date().toLocaleTimeString();
+  } catch (e) { /* stay on last known good render if offline */ }
+}
+
+document.getElementById('periodSelect').addEventListener('change', loadDashboard);
+loadDashboard();
+setInterval(loadDashboard, 15000);
+window.addEventListener('focus', loadDashboard);
+</script>
+{% endblock %}
